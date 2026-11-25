@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AD Glia snRNA-seq</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#333;--mute:#777;--line:#ddd;--well:#f5f5f5;--nav:#f8f8f8;--link:#337ab7;--active:#e7e7e7}
+*{box-sizing:border-box;min-width:0}
+html,body{background:#fff;color:#333}
+body{margin:0;font:14px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+html[lang=en] .tr,html[lang=tr] .en{display:none}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:24px;font-weight:500;margin:0 0 14px}
+h2{font-size:20px;font-weight:500;margin:22px 0 10px}
+h3{font-size:16px;font-weight:600;margin:18px 0 8px}
+p{margin:0 0 10px;max-width:90ch}
+.top{padding:14px 15px 10px;border-bottom:1px solid var(--line)}
+.top .t{font-size:20px;font-weight:500}
+.top .s{color:var(--mute);margin-top:2px}
+.navbar{background:var(--nav);border-bottom:1px solid #e7e7e7;display:flex;flex-wrap:wrap;align-items:stretch;padding:0 15px}
+.navbar>a,.dd>button{color:#555;padding:15px 12px;font:inherit;background:none;border:0;cursor:pointer;display:block;white-space:nowrap}
+.navbar>a:hover,.dd>button:hover{color:#333;text-decoration:none;background:#eee}
+.navbar .on,.dd.on>button{background:var(--active);color:#333}
+.dd{position:relative}
+.dd>button::after{content:"";display:inline-block;margin-left:5px;border-top:4px solid;border-left:4px solid transparent;border-right:4px solid transparent;vertical-align:middle}
+.menu{display:none;position:absolute;left:0;top:100%;background:#fff;border:1px solid rgba(0,0,0,.15);border-radius:0 0 4px 4px;box-shadow:0 6px 12px rgba(0,0,0,.18);min-width:220px;z-index:10;padding:5px 0}
+.dd.open .menu{display:block}
+.menu a{display:block;padding:6px 20px;color:#333;white-space:nowrap}
+.menu a:hover{background:#f5f5f5;text-decoration:none}
+.lang{margin-left:auto;display:flex;align-items:center;gap:6px;padding:8px 0;color:#555}
+.lang select{font:inherit;padding:5px 6px;border:1px solid #ccc;border-radius:4px;background:#fff;min-height:34px}
+main{padding:15px;max-width:1400px}
+section[data-p]{display:none}
+section[data-p].show{display:block}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:20px;align-items:start}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.well{background:var(--well);border:1px solid #e3e3e3;border-radius:4px;padding:15px;box-shadow:inset 0 1px 1px rgba(0,0,0,.05)}
+.well label{display:block;font-weight:700;margin:0 0 5px}
+.well .f{margin-bottom:14px}
+.well select,.well textarea,.well input[type=number]{width:100%;font:inherit;padding:6px 10px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#555}
+.well textarea{height:90px;resize:vertical;font-family:Menlo,Consolas,monospace;font-size:13px}
+.well .rad label{font-weight:400;display:inline-flex;gap:5px;align-items:center;margin-right:12px}
+.well .chk{font-weight:400;display:flex;gap:6px;align-items:center}
+.help{color:var(--mute);font-size:12.5px;margin-top:4px}
+.btn{font:inherit;padding:6px 12px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#333;cursor:pointer}
+.btn:hover{background:#e6e6e6}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{border-bottom:2px solid var(--line);border-top:0;white-space:nowrap}
+tbody tr:nth-child(odd){background:#f9f9f9}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+#gt tbody tr{cursor:pointer}
+#gt tbody tr:hover{background:#f0f4f8}
+#gt tbody tr.sel{background:#d9e8f5}
+.plot{position:relative;border:0;min-height:420px}
+.plot canvas,.plot svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{color:var(--mute);font-size:13px;margin-top:6px}
+img{max-width:100%;height:auto;display:block}
+.fig{margin:10px 0 20px}
+.note{border-left:4px solid #bce8f1;background:#f4f8fa;padding:10px 14px;margin:10px 0;max-width:90ch}
+ul{padding-left:20px;margin:0 0 10px}
+li{margin-bottom:5px;max-width:90ch}
+.pager{display:flex;gap:10px;align-items:center;margin-top:8px;color:var(--mute);flex-wrap:wrap}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:15px;color:var(--mute);font-size:13px}
+@media(max-width:800px){.row,.row2{grid-template-columns:minmax(0,1fr)}.plot{min-height:340px}}
+@media(max-width:600px){.navbar>a,.dd>button{padding:10px 8px}.lang{margin-left:0}table{font-size:12px}th,td{padding:5px 4px}}
+</style>
+</head>
+<body>
+<div class="top">
+<div class="t"><span class="en">Comparative analysis of glial cell-specific gene expression changes in Alzheimer's disease</span><span class="tr">Alzheimer Hastalığında Glial Hücrelere Özgü Gen İfade Değişimlerinin Karşılaştırmalı Analizi</span></div>
+<div class="s">Zeinep Rakhym · <span class="en">Bachelor's thesis · Supervisor: Asst. Prof. Dr. Selin Deliceırmak · Department of Molecular Biology and Genetics, Faculty of Arts and Sciences, Near East University · December 2026</span><span class="tr">Bitirme Projesi · Danışman: Yrd. Doç. Dr. Selin Deliceırmak · Moleküler Biyoloji ve Genetik Bölümü, Fen Edebiyat Fakültesi, Yakın Doğu Üniversitesi · Aralık 2026</span></div>
+</div>
+<nav class="navbar">
+<a href="#home" data-n="home"><span class="en">Home</span><span class="tr">Ana sayfa</span></a>
+<a href="#datasets" data-n="datasets"><span class="en">Datasets</span><span class="tr">Veri setleri</span></a>
+<div class="dd" data-g="analysis"><button type="button"><span class="en">Quality control</span><span class="tr">Kalite kontrol</span></button><div class="menu">
+<a href="#pseudoreplication"><span class="en">Nucleus vs donor level</span><span class="tr">Çekirdek ve donör düzeyi</span></a>
+<a href="#neuronal"><span class="en">Neuronal signal / ambient RNA</span><span class="tr">Nöronal sinyal / ortam RNA'sı</span></a>
+<a href="#microglia"><span class="en">Microglia (Set 1)</span><span class="tr">Mikroglia (Set 1)</span></a>
+<a href="#power"><span class="en">Statistical power</span><span class="tr">İstatistiksel güç</span></a>
+</div></div>
+<div class="dd" data-g="meta"><button type="button"><span class="en">Differential expression</span><span class="tr">Diferansiyel ifade</span></button><div class="menu">
+<a href="#explorer"><span class="en">Meta-analysis explorer</span><span class="tr">Metaanaliz tarayıcı</span></a>
+<a href="#candidates"><span class="en">Candidate genes</span><span class="tr">Aday genler</span></a>
+<a href="#validation"><span class="en">Validation cohort</span><span class="tr">Doğrulama kohortu</span></a>
+<a href="#agreement"><span class="en">Agreement between datasets</span><span class="tr">Veri setleri arası uyum</span></a>
+</div></div>
+<a href="#methods" data-n="methods"><span class="en">Methods</span><span class="tr">Yöntem</span></a>
+<a href="#download" data-n="download"><span class="en">Data Download</span><span class="tr">Veri indirme</span></a>
+<div class="lang"><label for="lg"><span class="en">Language</span><span class="tr">Dil</span></label><select id="lg"><option value="en">English</option><option value="tr">Türkçe</option></select></div>
+</nav>
+
+<main>
+<section data-p="home">
+<h1><span class="en">Overview</span><span class="tr">Genel bakış</span></h1>
+<p><span class="en">This site presents the results of my bachelor's thesis. Four public single-nucleus RNA-seq datasets of the human brain were re-analysed at donor level to find gene expression changes in astrocytes, oligodendrocytes and microglia and to check whether they are preserved across independent cohorts.</span><span class="tr">Bu site bitirme projemin sonuçlarını sunmaktadır. İnsan beynine ait dört açık erişimli snRNA-seq veri seti donör düzeyinde yeniden analiz edilerek astrosit, oligodendrosit ve mikrogliada gen ifade farkları arandı ve bu farkların bağımsız kohortlarda korunup korunmadığı kontrol edildi.</span></p>
+<h3><span class="en">Abstract</span><span class="tr">Özet</span></h3>
+<p><span class="en">Alzheimer's disease is a chronic, progressive neurodegenerative disease. The cell-type-specific molecular differences between healthy brain ageing and Alzheimer's disease, and the causes of the disease, are not fully known. The disease affects not only neurons but also the glial cells that support them, so how glial cells change at each stage of the disease is important both for understanding the mechanism and for identifying markers. This study aimed to identify biological processes in glial cells and genes that may indicate disease. Single-nucleus RNA sequencing data from four publicly available datasets were compared. The only gene decreased in the same direction in all four datasets was a glutamate transporter gene in astrocytes; this finding is a hypothesis and must be confirmed with new data. Overall, because of limited sample size and analysis conditions, no reliable result was obtained.</span><span class="tr">Alzheimer hastalığı kronik, ilerleyici nörodejeneratif hastalıktır. Sağlıklı beyin yaşlanması ve Alzheimer hastalığı arasındaki hücre tipine özgü moleküler ayrımlar ve hastalık nedenleri tam olarak bilinmemektedir. Hastalık yalnızca sinir sisteminin temel yapısı olan nöronları değil, sinir hücrelerine destek sağlayan glial hücreleri de etkilemektedir. Bu nedenle glial hücrelerin hastalığın hangi aşamasında nasıl değiştiği, hem hastalık mekanizmasını anlamada hem de belirteçlerin tanımlanmasında önemli bir sorudur. Bu çalışmada, glial hücrelerdeki biyolojik süreçleri ve hastalık belirtisi olabilecek genleri tespit etmek amaçlandı. Çalışma kapsamında açık erişimde bulunan dört veri setinden alınmış tek hücreli RNA dizileme verileri karşılaştırıldı. Dört veri setinde aynı yönde azalan tek gen, astrositlerde glutamat taşıyan bir gen olmuştur, ancak bulgu varsayım niteliğindedir ve yeni verilerle doğrulanmalıdır. Sonuç olarak, sınırlı örneklem büyüklüğü ve analiz koşullarından dolayı güvenilir bir sonuç elde edilemedi.</span></p>
+<p><b><span class="en">Keywords:</span><span class="tr">Anahtar Kelimeler:</span></b> <span class="en">Alzheimer's disease, single-cell RNA sequencing, glial cells, donor-level analysis, comparative analysis.</span><span class="tr">Alzheimer hastalığı, tek hücreli RNA dizileme, glial hücreler, donör düzeyinde analiz, karşılaştırmalı analiz.</span></p>
+<h3><span class="en">Main results</span><span class="tr">Ana sonuçlar</span></h3>
+<ul>
+<li><span class="en">Testing nuclei as independent samples produced thousands of "significant" genes even with randomly shuffled labels; donor-level (pseudobulk) testing did not.</span><span class="tr">Çekirdekleri bağımsız örnek olarak test etmek, grup etiketleri rastgele karıştırıldığında bile binlerce "anlamlı" gen verdi; donör düzeyi (pseudobulk) test vermedi.</span></li>
+<li><span class="en">Many genes that seemed decreased in glia were neuronal genes. After adjusting for a per-donor neuronal score, Set 1 hits fell from 19 to 0 (astrocytes) and from 35 to 0 (oligodendrocytes).</span><span class="tr">Gliada azalmış görünen birçok gen nöronal genlerdi. Donör başına nöronal skora göre düzeltme sonrası Set 1 bulguları astrositlerde 19'dan 0'a, oligodendrositlerde 35'ten 0'a indi.</span></li>
+<li><span class="en">Meta-analysis of Sets 1–3 (REML, Wald) found 4 astrocyte and 8 oligodendrocyte genes at padj &lt; 0.05; none with Knapp-Hartung.</span><span class="tr">Set 1–3 metaanalizi (REML, Wald) padj &lt; 0,05 düzeyinde 4 astrosit ve 8 oligodendrosit geni buldu; Knapp-Hartung ile hiçbiri kalmadı.</span></li>
+<li><span class="en">Of three genes fixed in advance, only <b>SLC1A2</b> (astrocytes, decreased) was confirmed in an independent fourth cohort: log2FC −0.60, p = 0.0017. No reliable marker gene set was found.</span><span class="tr">Önceden belirlenen üç genden yalnızca <b>SLC1A2</b> (astrosit, azalma) bağımsız dördüncü kohortta doğrulandı: log2FC −0,60, p = 0,0017. Güvenilir bir belirteç gen kümesi bulunamadı.</span></li>
+</ul>
+<div class="row2">
+<div>
+<h3><span class="en">SLC1A2 in astrocytes across cohorts</span><span class="tr">Kohortlar arasında astrositlerde SLC1A2</span></h3>
+<div class="plot" id="hp" style="min-height:300px"><svg role="img" aria-label="SLC1A2 across cohorts"></svg></div>
+<p class="cap"><span class="en">log2 fold change (late vs early stage, or AD vs control). Lines: 95% CI where a standard error is available.</span><span class="tr">log2 kat değişimi (geç / erken evre veya AD / kontrol). Çizgiler: standart hatası bilinen tahminler için %95 GA.</span></p>
+</div>
+<div>
+<h3><span class="en">How to use this site</span><span class="tr">Site nasıl kullanılır</span></h3>
+<ul>
+<li><a href="#datasets"><span class="en">Datasets</span><span class="tr">Veri setleri</span></a>: <span class="en">cohorts, regions, comparisons.</span><span class="tr">kohortlar, bölgeler, karşılaştırmalar.</span></li>
+<li><a href="#neuronal"><span class="en">Quality control</span><span class="tr">Kalite kontrol</span></a>: <span class="en">pseudoreplication, neuronal contamination, microglia, power.</span><span class="tr">psödoreplikasyon, nöronal kirlilik, mikroglia, güç.</span></li>
+<li><a href="#explorer"><span class="en">Meta-analysis explorer</span><span class="tr">Metaanaliz tarayıcı</span></a>: <span class="en">search any gene, volcano plot and per-dataset values.</span><span class="tr">herhangi bir geni arayın; volkan grafiği ve veri seti başına değerler.</span></li>
+<li><a href="#agreement"><span class="en">Agreement between datasets</span><span class="tr">Veri setleri arası uyum</span></a>: <span class="en">how similar the gene changes are between cohorts.</span><span class="tr">gen değişimlerinin kohortlar arasında ne kadar benzediği.</span></li>
+<li><a href="#validation"><span class="en">Validation cohort</span><span class="tr">Doğrulama kohortu</span></a>: <span class="en">pre-specified test in Set 4.</span><span class="tr">Set 4'te önceden belirlenmiş test.</span></li>
+<li><a href="#download"><span class="en">Data Download</span><span class="tr">Veri indirme</span></a>: <span class="en">full result tables (CSV).</span><span class="tr">tüm sonuç tabloları (CSV).</span></li>
+</ul>
+</div>
+</div>
+</section>
+
+<section data-p="datasets">
+<h1><span class="en">Datasets</span><span class="tr">Veri setleri</span></h1>
+<p><span class="en">Sets 1–3 were used for discovery and meta-analysis. Set 4 was kept apart as a validation cohort. The entorhinal cortex data (EC) of Leng et al. come from the same donors as Set 2 and are therefore not independent.</span><span class="tr">Set 1–3 keşif ve metaanaliz için kullanıldı. Set 4 doğrulama kohortu olarak ayrı tutuldu. Leng ve ark. entorinal korteks verisi (EC) Set 2 ile aynı donörlerden gelir ve bu nedenle bağımsız değildir.</span></p>
+<div class="scroll"><table>
+<thead><tr><th>Set</th><th>GEO</th><th><span class="en">Region</span><span class="tr">Bölge</span></th><th><span class="en">Unit of analysis</span><span class="tr">Analiz birimi</span></th><th><span class="en">Groups</span><span class="tr">Gruplar</span></th><th><span class="en">Comparison used</span><span class="tr">Kullanılan karşılaştırma</span></th><th class="n"><span class="en">Nuclei</span><span class="tr">Çekirdek</span></th></tr></thead>
+<tbody>
+<tr><td>Set 1</td><td><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE243292" target="_blank" rel="noopener">GSE243292</a></td><td><span class="en">Dorsolateral prefrontal cortex</span><span class="tr">Dorsolateral prefrontal korteks</span></td><td><span class="en">15 donors</span><span class="tr">15 donör</span></td><td><span class="en">Normal (A−T−) 2, pathological ageing (A+T−) 5, AD (A+T+) 8</span><span class="tr">Normal (A−T−) 2, patolojik yaşlanma (A+T−) 5, AD (A+T+) 8</span></td><td><span class="en">AD vs pathological ageing</span><span class="tr">AD ve patolojik yaşlanma</span></td><td class="n">122,405</td></tr>
+<tr><td>Set 2</td><td><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE147528" target="_blank" rel="noopener">GSE147528</a></td><td><span class="en">Superior frontal gyrus</span><span class="tr">Superior frontal girus</span></td><td><span class="en">10 donors</span><span class="tr">10 donör</span></td><td><span class="en">Braak 0: 3, Braak 2: 4, Braak 6: 3 (all APOE ε3/ε3)</span><span class="tr">Braak 0: 3, Braak 2: 4, Braak 6: 3 (hepsi APOE ε3/ε3)</span></td><td><span class="en">Braak 6 vs Braak 2</span><span class="tr">Braak 6 ve Braak 2</span></td><td class="n">54,793</td></tr>
+<tr><td>Set 3</td><td><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE138852" target="_blank" rel="noopener">GSE138852</a></td><td><span class="en">Entorhinal cortex</span><span class="tr">Entorinal korteks</span></td><td><span class="en">6 libraries (2 donors pooled in each)</span><span class="tr">6 kütüphane (her birinde 2 donör)</span></td><td><span class="en">Control 3, AD 3</span><span class="tr">Kontrol 3, AD 3</span></td><td><span class="en">AD vs control</span><span class="tr">AD ve kontrol</span></td><td class="n">13,214</td></tr>
+<tr><td><span class="en">Set 4 (validation)</span><span class="tr">Set 4 (doğrulama)</span></td><td><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157827" target="_blank" rel="noopener">GSE157827</a></td><td><span class="en">Prefrontal cortex</span><span class="tr">Prefrontal korteks</span></td><td><span class="en">20 donors</span><span class="tr">20 donör</span></td><td><span class="en">AD 11, control 9</span><span class="tr">AD 11, kontrol 9</span></td><td><span class="en">AD vs control</span><span class="tr">AD ve kontrol</span></td><td class="n">154,928</td></tr>
+<tr><td>EC (Leng)</td><td><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE147528" target="_blank" rel="noopener">GSE147528</a></td><td><span class="en">Entorhinal cortex</span><span class="tr">Entorinal korteks</span></td><td><span class="en">7 donors</span><span class="tr">7 donör</span></td><td>Braak 6: 3, Braak 2: 4</td><td><span class="en">Braak 6 vs Braak 2</span><span class="tr">Braak 6 ve Braak 2</span></td><td class="n">—</td></tr>
+</tbody></table></div>
+<p class="cap"><span class="en">Nuclei: Set 1 after quality control; Set 3 annotated nuclei. Set 1 cell numbers after cleaning: microglia 2575, astrocytes 9956 (14 donors), oligodendrocytes 32,983. Set 3: astrocytes 2171, oligodendrocytes 7432, microglia 449. Set 4: 169,496 nuclei in 21 samples (12 AD, 9 control); 154,928 nuclei after QC; sample AD6 was excluded because fewer than 300 nuclei remained. Cell types were provided by the authors in Sets 1 and 3 and assigned by us with marker genes in Sets 2 and 4. Set 2: all donors male, age 50–91; only donors with ≥ 30 nuclei of a cell type were used (7 donors for astrocytes). Set 3: GEO lists eight libraries; the six in the authors' processed data were used.</span><span class="tr">Çekirdek: Set 1 kalite kontrol sonrası; Set 3 anotasyonlu çekirdekler. Set 1 temizleme sonrası hücre sayıları: mikroglia 2575, astrosit 9956 (14 donör), oligodendrosit 32.983. Set 3: astrosit 2171, oligodendrosit 7432, mikroglia 449. Set 4: 21 örnekte 169.496 çekirdek (12 AD, 9 kontrol); kalite kontrol sonrası 154.928 çekirdek; AD6 örneğinde 300'den az çekirdek kaldığı için çıkarıldı. Hücre tipleri Set 1 ve 3'te yazarlardan alındı, Set 2 ve 4'te belirteç genlerle tarafımızca atandı. Set 2: tüm donörler erkek, yaş 50–91; bir hücre tipinde ≥ 30 çekirdeği olan donörler kullanıldı (astrositlerde 7 donör). Set 3: GEO'da sekiz kütüphane listelenmiştir; yazarların işlenmiş verisindeki altı kütüphane kullanıldı.</span></p>
+</section>
+
+<section data-p="pseudoreplication">
+<h1><span class="en">Nucleus level vs donor level</span><span class="tr">Çekirdek düzeyi ve donör düzeyi</span></h1>
+<p><span class="en">Nuclei from the same brain are not independent observations. To show the effect, Set 2 (Braak 6 vs Braak 2) was analysed both ways: treating each nucleus as a sample, and summing counts per donor (pseudobulk, DESeq2).</span><span class="tr">Aynı beyinden gelen çekirdekler bağımsız gözlem değildir. Etkiyi göstermek için Set 2 (Braak 6 ve Braak 2) iki şekilde analiz edildi: her çekirdeği örnek kabul ederek ve sayımları donör başına toplayarak (pseudobulk, DESeq2).</span></p>
+<div class="scroll"><table style="max-width:760px">
+<thead><tr><th><span class="en">Set 2</span><span class="tr">Set 2</span></th><th class="n"><span class="en">Nuclei</span><span class="tr">Çekirdek</span></th><th class="n"><span class="en">Nucleus level</span><span class="tr">Çekirdek düzeyi</span></th><th class="n"><span class="en">Donor level</span><span class="tr">Donör düzeyi</span></th></tr></thead>
+<tbody>
+<tr><td><span class="en">Astrocytes</span><span class="tr">Astrosit</span></td><td class="n">5447</td><td class="n">2180</td><td class="n">41</td></tr>
+<tr><td><span class="en">Oligodendrocytes</span><span class="tr">Oligodendrosit</span></td><td class="n">13,925</td><td class="n">1694</td><td class="n">159</td></tr>
+</tbody></table></div>
+<p class="cap"><span class="en">Number of genes with padj &lt; 0.05.</span><span class="tr">padj &lt; 0,05 olan gen sayısı.</span></p>
+<h3><span class="en">Permutation control (astrocytes)</span><span class="tr">Permütasyon kontrolü (astrosit)</span></h3>
+<p><span class="en">Group labels were shuffled six times. Nucleus-level tests still found 1815–4575 significant genes. Donor-level tests found 0–3 genes in five permutations and 195 in one; removing donor SFG4 reduced this to 12. Nucleus-level analysis produces false positives, while donor-level analysis with few donors can be driven by a single sample.</span><span class="tr">Grup etiketleri altı kez karıştırıldı. Çekirdek düzeyi testler yine 1815–4575 anlamlı gen buldu. Donör düzeyi testler beş permütasyonda 0–3, birinde 195 gen buldu; SFG4 donörü çıkarılınca bu sayı 12'ye indi. Çekirdek düzeyindeki analizler yanlış pozitif sonuç üretebilir; donör sayısı az olduğunda donör düzeyindeki analiz tek bir örnekten etkilenebilir.</span></p>
+</section>
+
+<section data-p="neuronal">
+<h1><span class="en">Neuronal signal and ambient RNA</span><span class="tr">Nöronal sinyal ve ortam RNA'sı</span></h1>
+<p><span class="en">Glial nuclei contain some ambient RNA released from neurons. A neuronal score (mean expression of SNAP25, RBFOX3, SYT1, NEFL, MAP2, SNCB, VSNL1 and GNG3; AddModuleScore) was averaged per donor, standardised and added to the DESeq2 model as a covariate.</span><span class="tr">Glial çekirdekler nöronlardan salınan bir miktar ortam RNA'sı içerir. Nöronal skor (SNAP25, RBFOX3, SYT1, NEFL, MAP2, SNCB, VSNL1 ve GNG3 genlerinin ortalama ifadesi; AddModuleScore) donör başına ortalaması alınarak standartlaştırıldı ve DESeq2 modeline kovaryant olarak eklendi.</span></p>
+<div class="scroll"><table style="max-width:760px">
+<thead><tr><th><span class="en">Donor level, padj &lt; 0.05</span><span class="tr">Donör düzeyi, padj &lt; 0,05</span></th><th class="n"><span class="en">Genes tested</span><span class="tr">Test edilen gen</span></th><th class="n"><span class="en">Unadjusted</span><span class="tr">Düzeltmesiz</span></th><th class="n"><span class="en">Neuronal-adjusted</span><span class="tr">Nöronal düzeltmeli</span></th></tr></thead>
+<tbody>
+<tr><td><span class="en">Set 1 astrocytes</span><span class="tr">Set 1 astrosit</span></td><td class="n">9523</td><td class="n">19</td><td class="n">0</td></tr>
+<tr><td><span class="en">Set 1 oligodendrocytes</span><span class="tr">Set 1 oligodendrosit</span></td><td class="n">11,791</td><td class="n">35</td><td class="n">0</td></tr>
+<tr><td><span class="en">Set 1 microglia</span><span class="tr">Set 1 mikroglia</span></td><td class="n">1950</td><td class="n">3</td><td class="n">—</td></tr>
+<tr><td><span class="en">Set 2 astrocytes</span><span class="tr">Set 2 astrosit</span></td><td class="n">12,033</td><td class="n">41</td><td class="n">32</td></tr>
+<tr><td><span class="en">Set 2 oligodendrocytes</span><span class="tr">Set 2 oligodendrosit</span></td><td class="n">12,740</td><td class="n">159</td><td class="n">93</td></tr>
+<tr><td><span class="en">Set 2 microglia</span><span class="tr">Set 2 mikroglia</span></td><td class="n">6700</td><td class="n">3</td><td class="n">2</td></tr>
+</tbody></table></div>
+<p class="cap"><span class="en">Set 2 genes remaining after adjustment: astrocytes mostly stress and early-response genes (FOS, JUNB, DUSP1, CCL2, MT2A, ID2), oligodendrocytes mostly lncRNAs; not neuronal genes. Synaptic GO terms (GSEA) before → after: astrocytes Set 1 45 → 3, Set 2 24 → 0; oligodendrocytes Set 1 92 → 0, Set 2 19 → 0.</span><span class="tr">Set 2'de düzeltme sonrası kalan genler: astrositlerde çoğunlukla stres/erken yanıt genleri (FOS, JUNB, DUSP1, CCL2, MT2A, ID2), oligodendrositlerde çoğunlukla lncRNA'lar; nöronal gen değil. Sinaptik GO terimleri (GSEA) önce → sonra: astrosit Set 1 45 → 3, Set 2 24 → 0; oligodendrosit Set 1 92 → 0, Set 2 19 → 0.</span></p>
+<div class="row2">
+<div class="fig"><img src="img/neuronal_correction_set1.png" alt="Wald statistic before and after neuronal correction, Set 1" loading="lazy"><p class="cap"><span class="en">Set 1: Wald statistic before (x) and after (y) neuronal-score adjustment. Dashed line: both models give the same value. Red: 15 neuronal genes (the eight score genes and seven other neuronal genes); blue: SLC1A2.</span><span class="tr">Set 1: nöronal skor düzeltmesi öncesi (x) ve sonrası (y) Wald istatistiği. Kesikli çizgi: iki model aynı değeri verir. Kırmızı: 15 nöronal gen (skoru oluşturan sekiz gen ve yedi ek nöronal gen); mavi: SLC1A2.</span></p></div>
+<div class="fig"><img src="img/ambient_rna_set2.png" alt="Glial neuronal score vs neuronal share of ambient RNA, Set 2" loading="lazy"><p class="cap"><span class="en">Set 2: glial neuronal score vs neuronal share of ambient RNA in empty droplets (11–100 and 101–200 UMI). Spearman ρ = 0.68–0.95 (n = 7–10), but the association depends largely on two donors (SFG2, SFG4) and on the empty-droplet definition. Ambient neuronal RNA vs neuron fraction in the samples: ρ = 0.24 and 0.35. Part of the neuronal signal may come from ambient RNA, but it was not shown to be the only cause.</span><span class="tr">Set 2: glial nöronal skor ve boş damlalardaki ortam RNA'sının nöronal payı (11–100 ve 101–200 UMI). Spearman ρ = 0,68–0,95 (n = 7–10), ancak ilişki büyük ölçüde iki donöre (SFG2, SFG4) ve boş damla tanımına bağlıdır. Ortamdaki nöronal RNA ile örneklerdeki nöron oranı: ρ = 0,24 ve 0,35. Nöronal sinyalin bir kısmı ortam RNA'sından kaynaklanabilir, ancak tek neden olduğu gösterilemedi.</span></p></div>
+</div>
+</section>
+
+<section data-p="microglia">
+<h1><span class="en">Microglia (Set 1)</span><span class="tr">Mikroglia (Set 1)</span></h1>
+<div class="row2">
+<div>
+<p><span class="en">Microglial states were compared at donor level between pathological ageing (n = 5) and AD (n = 8).</span><span class="tr">Mikroglial durumlar donör düzeyinde patolojik yaşlanma (n = 5) ile AD (n = 8) arasında karşılaştırıldı.</span></p>
+<ul>
+<li><span class="en">Microglia: 3964 nuclei, 2575 after cleaning. Cluster 2 resembled amyloid-responsive microglia (ARM; high CD163, TMEM163, HAMP). Pooled proportion: normal 0.5%, pathological ageing 58.5%, AD 6.1%.</span><span class="tr">Mikroglia: 3964 çekirdek, temizleme sonrası 2575. Küme 2 amiloide yanıt veren mikrogliaya (ARM) benzedi (CD163, TMEM163, HAMP yüksek). Çekirdekler birlikte: normal %0,5, patolojik yaşlanma %58,5, AD %6,1.</span></li>
+<li><span class="en">Donor level: higher in pathological ageing than in AD (Wilcoxon, p = 0.016), but the difference depends largely on two donors (samples 3 and 5); without them p = 0.082.</span><span class="tr">Donör düzeyinde: patolojik yaşlanmada AD'den yüksek (Wilcoxon, p = 0,016), ancak fark büyük ölçüde iki donörden (örnek 3 ve 5) kaynaklanıyor; bunlar çıkarılınca p = 0,082.</span></li>
+<li><span class="en">DAM score: no difference between the two groups (p = 0.83).</span><span class="tr">DAM skoru: iki grup arasında fark yok (p = 0,83).</span></li>
+<li><span class="en">Correlation with ARM-like proportion (n = 15): DAM score ρ = 0.22, neuronal score ρ = 0.45.</span><span class="tr">ARM benzeri oranla korelasyon (n = 15): DAM skoru ρ = 0,22, nöronal skor ρ = 0,45.</span></li>
+<li><span class="en">Differential expression: 3 genes after filtering (EDIL3, ST18, CRYAB; padj 0.016–0.044, low expression, mean 11–21; not interpreted). APOE, CD163 and TREM2 showed no common direction across the three datasets.</span><span class="tr">Diferansiyel ifade: filtre sonrası 3 gen (EDIL3, ST18, CRYAB; padj 0,016–0,044, düşük ifade, ortalama 11–21; yorumlanmadı). APOE, CD163 ve TREM2 üç veri setinde ortak bir yön göstermedi.</span></li>
+</ul>
+</div>
+<div class="fig"><img src="img/microglia_set1.png" alt="Microglia donor-level values, Set 1" loading="lazy"><p class="cap"><span class="en">Each point is one donor; point size = nuclei per donor; line = group median. Left to right: ARM-like cluster share, cluster-independent DAM score, neuronal score.</span><span class="tr">Her nokta bir donördür; nokta büyüklüğü = donör başına çekirdek sayısı; çizgi = grup medyanı. Soldan sağa: ARM benzeri küme payı, kümeden bağımsız DAM skoru, nöronal skor.</span></p></div>
+</div>
+</section>
+
+<section data-p="power">
+<h1><span class="en">Statistical power</span><span class="tr">İstatistiksel güç</span></h1>
+<p><span class="en">Approximate smallest detectable change, from the median standard error (SE) of each dataset: 2.80 × SE for 80% power at p &lt; 0.05 and 4.73 × SE genome-wide (p ≈ 0.0001). A gene that is not significant may still change, but by less than these amounts.</span><span class="tr">Her veri setinin medyan standart hatasından (SE) hesaplanan yaklaşık en küçük saptanabilir değişim: %80 güç ve p &lt; 0,05 için 2,80 × SE, genom ölçeğinde (p ≈ 0,0001) 4,73 × SE. Anlamlı olmayan bir gen yine de değişiyor olabilir, ancak bu miktarlardan daha az.</span></p>
+<div class="scroll"><table style="max-width:820px">
+<thead><tr><th><span class="en">Dataset</span><span class="tr">Veri seti</span></th><th class="n"><span class="en">Genes</span><span class="tr">Gen</span></th><th class="n"><span class="en">Median SE</span><span class="tr">Medyan SH</span></th><th class="n">min |log2FC|, p&lt;0.05</th><th class="n"><span class="en">min |log2FC|, genome-wide</span><span class="tr">min |log2FC|, genom</span></th><th class="n"><span class="en">Fold, p&lt;0.05</span><span class="tr">Kat, p&lt;0,05</span></th><th class="n"><span class="en">Fold, genome-wide</span><span class="tr">Kat, genom</span></th></tr></thead>
+<tbody id="pw"></tbody></table></div>
+</section>
+
+<section data-p="explorer">
+<h1><span class="en">Meta-analysis explorer</span><span class="tr">Metaanaliz tarayıcı</span></h1>
+<div class="row">
+<div class="well">
+<div class="f"><label for="ct"><span class="en">Cell type</span><span class="tr">Hücre tipi</span></label><select id="ct"><option value="Ast">Astrocytes / Astrosit</option><option value="Oli">Oligodendrocytes / Oligodendrosit</option></select></div>
+
+<div class="f"><label for="gl"><span class="en">Gene list</span><span class="tr">Gen listesi</span></label><textarea id="gl" spellcheck="false">SLC1A2</textarea><div class="help"><span class="en">Up to 30 genes, separated by ";" or new line. Empty = all genes.</span><span class="tr">En fazla 30 gen, ";" veya yeni satırla ayrılmış. Boş = tüm genler.</span></div></div>
+<div class="f"><label for="fdr">FDR (padj) <span class="en">cutoff</span><span class="tr">eşiği</span></label><select id="fdr"><option value="1">All*</option><option value="0.1">0.1</option><option value="0.05">0.05</option><option value="0.01">0.01</option></select></div>
+<div class="f rad"><label style="font-weight:700;display:block"><span class="en">Direction</span><span class="tr">Yön</span></label><label><input type="radio" name="dir" value="all" checked> ALL*</label><label><input type="radio" name="dir" value="up"> UP</label><label><input type="radio" name="dir" value="down"> DOWN</label></div>
+<div class="f"><label class="chk"><input type="checkbox" id="adj"> <span class="en">Use neuronal-adjusted estimates (Sets 1+2)</span><span class="tr">Nöronal düzeltmeli tahminleri kullan (Set 1+2)</span></label></div>
+<div class="help"><span class="en">Asterisks mark default selections. Click a point on the volcano plot or a table row to see that gene across datasets.</span><span class="tr">Yıldızlar varsayılan seçimleri gösterir. Bir genin veri setlerindeki değerlerini görmek için volkan grafiğinde bir noktaya veya tablo satırına tıklayın.</span></div>
+</div>
+<div>
+<div class="row2" style="gap:16px">
+<div><h3 style="margin-top:0"><span class="en">Volcano plot</span><span class="tr">Volkan grafiği</span></h3><div class="plot" id="ep" style="min-height:380px;cursor:crosshair"><canvas></canvas><svg></svg></div><p class="cap" id="ecap"></p></div>
+<div><h3 style="margin-top:0" id="gtitle">SLC1A2</h3><div class="plot" id="gp" style="min-height:380px"><svg></svg></div><p class="cap" id="gcap"></p></div>
+</div>
+<div class="scroll"><table id="gt">
+<thead><tr><th class="n"><span class="en">Rank</span><span class="tr">Sıra</span></th><th><span class="en">Gene</span><span class="tr">Gen</span></th><th class="n">log2FC</th><th class="n">SE</th><th class="n">p</th><th class="n">padj</th><th class="n">padj (KH)</th><th class="n">I² (%)</th><th class="n">Set 1</th><th class="n">Set 2</th><th class="n">Set 3</th><th class="n">Set 4</th></tr></thead>
+<tbody></tbody></table></div>
+<div class="pager"><button class="btn" id="prev">‹</button><span id="pinfo"></span><button class="btn" id="next">›</button></div>
+</div>
+</div>
+</section>
+
+<section data-p="agreement">
+<h1><span class="en">Agreement between datasets</span><span class="tr">Veri setleri arası uyum</span></h1>
+<p><span class="en">Each point is a gene from the meta-analysis. If the disease changed the same genes in every cohort, the points would lie along the diagonal. Instead, agreement is weak; Sets 2 and 3 are even negatively correlated.</span><span class="tr">Her nokta metaanalizdeki bir gendir. Hastalık her kohortta aynı genleri değiştirseydi noktalar köşegen boyunca dizilirdi. Bunun yerine uyum zayıftır; Set 2 ile Set 3 arasında korelasyon negatiftir.</span></p>
+<div class="row">
+<div class="well">
+<div class="f"><label for="act"><span class="en">Cell type</span><span class="tr">Hücre tipi</span></label><select id="act"><option value="Ast">Astrocytes / Astrosit</option><option value="Oli">Oligodendrocytes / Oligodendrosit</option></select></div>
+<div class="f"><label for="ax">X</label><select id="ax"><option value="6">Set 1</option><option value="7">Set 2</option><option value="8">Set 3</option><option value="15">Set 4</option><option value="12">EC (Leng)</option></select></div>
+<div class="f"><label for="ay">Y</label><select id="ay"><option value="6">Set 1</option><option value="7" selected>Set 2</option><option value="8">Set 3</option><option value="15">Set 4</option><option value="12">EC (Leng)</option></select></div>
+<div class="f"><label for="ag"><span class="en">Highlight genes</span><span class="tr">Vurgulanacak genler</span></label><textarea id="ag" spellcheck="false" style="height:60px">SLC1A2; HSPB1; CEND1</textarea></div>
+<div class="scroll"><table><thead><tr><th><span class="en">Pair</span><span class="tr">Çift</span></th><th class="n">ρ</th><th class="n"><span class="en">Same dir.</span><span class="tr">Aynı yön</span></th></tr></thead><tbody id="atab"></tbody></table></div>
+</div>
+<div><div class="plot" id="apl" style="min-height:460px"><canvas></canvas><svg></svg></div><p class="cap" id="acap"></p></div>
+</div>
+</section>
+
+<section data-p="candidates">
+<h1><span class="en">Candidate genes</span><span class="tr">Aday genler</span></h1>
+<p><span class="en">Genes significant in the meta-analysis of Sets 1–3 (REML, Wald, padj &lt; 0.05). Astrocytes: CIRBP, HSPB1, CRYAB, SLC1A2. Oligodendrocytes: CEND1, P2RX7, GNAS, RIMS2, CIRBP, LY6H, BAZ1A, MITD1. SLC1A2, HSPB1 and CEND1 were taken forward to validation.</span><span class="tr">Set 1–3 metaanalizinde anlamlı genler (REML, Wald, padj &lt; 0,05). Astrosit: CIRBP, HSPB1, CRYAB, SLC1A2. Oligodendrosit: CEND1, P2RX7, GNAS, RIMS2, CIRBP, LY6H, BAZ1A, MITD1. SLC1A2, HSPB1 ve CEND1 doğrulamaya taşındı.</span></p>
+<div class="row2">
+<div>
+<div class="scroll"><table>
+<thead><tr><th><span class="en">Cell type</span><span class="tr">Hücre</span></th><th><span class="en">Gene</span><span class="tr">Gen</span></th><th class="n">Set 1</th><th class="n">Set 2</th><th class="n">Set 3</th><th class="n"><span class="en">Combined</span><span class="tr">Birleşik</span></th><th class="n">padj</th><th class="n"><span class="en">Adjusted</span><span class="tr">Düzeltmeli</span></th><th class="n">padj</th></tr></thead>
+<tbody id="t2"></tbody></table></div>
+<p class="cap"><span class="en">log2 fold change. Adjusted = neuronal-score adjusted meta-analysis of Sets 1+2 (fixed effect). GFAP and SNAP25 are shown for comparison. HSPB1 and CRYAB are fast heat-shock genes and may reflect post-mortem interval or tissue handling. Leave-one-donor-out for SLC1A2: Set 1 −0.63 to −0.87 (p ≤ 0.014); in Set 2 the gene was not significant alone and removing SFG5 reduced the effect to −0.34 (p = 0.46).</span><span class="tr">log2 kat değişimi. Düzeltmeli = Set 1+2'nin nöronal skora göre düzeltilmiş metaanalizi (sabit etki). GFAP ve SNAP25 karşılaştırma için gösterilmiştir. HSPB1 ve CRYAB hızlı ısı şoku genleridir; ölüm sonrası süre veya doku işlemeyi yansıtıyor olabilir. SLC1A2 için donör çıkarma: Set 1'de −0,63 ile −0,87 (p ≤ 0,014); Set 2'de gen tek başına anlamlı değildi ve SFG5 çıkarılınca etki −0,34'e düştü (p = 0,46).</span></p>
+</div>
+<div class="fig" style="margin-top:0"><img src="img/candidate_genes.png" alt="Candidate genes across Sets 1-3" loading="lazy"></div>
+</div>
+</section>
+
+<section data-p="validation">
+<h1><span class="en">Validation cohort (Set 4)</span><span class="tr">Doğrulama kohortu (Set 4)</span></h1>
+<p><span class="en">The analysis plan, the three genes and their expected directions were written on 31 October 2026, before Set 4 (GSE157827; Lau et al., 2020) was processed. Significance threshold (Bonferroni): 0.05 / 3 ≈ 0.017. Set 4 was not included in the meta-analysis.</span><span class="tr">Analiz planı, üç gen ve beklenen yönleri Set 4 (GSE157827; Lau ve ark., 2020) işlenmeden önce, 31 Ekim 2026'da yazıldı. Anlamlılık eşiği (Bonferroni): 0,05 / 3 ≈ 0,017. Set 4 metaanalize dahil edilmedi.</span></p>
+<div class="scroll"><table style="max-width:900px">
+<thead><tr><th><span class="en">Gene</span><span class="tr">Gen</span></th><th><span class="en">Cell type</span><span class="tr">Hücre</span></th><th><span class="en">Expected</span><span class="tr">Beklenen</span></th><th class="n">log2FC (SE)</th><th class="n">p</th><th class="n"><span class="en">Adjusted log2FC</span><span class="tr">Düzeltmeli log2FC</span></th><th class="n">p</th><th><span class="en">Result</span><span class="tr">Sonuç</span></th></tr></thead>
+<tbody>
+<tr><td>SLC1A2</td><td><span class="en">Astrocyte</span><span class="tr">Astrosit</span></td><td><span class="en">Decrease</span><span class="tr">Azalma</span></td><td class="n">−0.60 (0.19)</td><td class="n">0.0017</td><td class="n">−0.61 (0.19)</td><td class="n">0.0015</td><td><b><span class="en">Confirmed</span><span class="tr">Doğrulandı</span></b></td></tr>
+<tr><td>HSPB1</td><td><span class="en">Astrocyte</span><span class="tr">Astrosit</span></td><td><span class="en">Increase</span><span class="tr">Artış</span></td><td class="n">−0.01 (0.72)</td><td class="n">0.99</td><td class="n">−0.12</td><td class="n">0.87</td><td><span class="en">Not confirmed</span><span class="tr">Doğrulanmadı</span></td></tr>
+<tr><td>CEND1</td><td><span class="en">Oligodendrocyte</span><span class="tr">Oligodendrosit</span></td><td><span class="en">Decrease</span><span class="tr">Azalma</span></td><td class="n">−0.09 (0.34)</td><td class="n">0.79</td><td class="n">−0.03</td><td class="n">0.90</td><td><span class="en">Not confirmed</span><span class="tr">Doğrulanmadı</span></td></tr>
+</tbody></table></div>
+<ul style="margin-top:12px">
+<li><span class="en">Genome-wide in Set 4, SLC1A2 ranks 37th of 11,917 astrocyte genes (padj = 0.52). The validation therefore rests on the gene having been chosen in advance. The effect (−0.60) is also smaller than the meta-analysis estimate (−0.92).</span><span class="tr">Set 4'te genom ölçeğinde SLC1A2, 11.917 astrosit geni içinde 37. sırada (padj = 0,52). Bu nedenle doğrulama, genin önceden aday olarak belirlenmesine dayanır. Etki (−0,60) metaanalizdeki birleşik tahminden (−0,92) de küçüktür.</span></li>
+<li><span class="en">Agreement of Set 4 with the meta-analysis (z statistics): astrocytes 6319 genes, Spearman ρ = 0.346, same direction 62%; oligodendrocytes 8278 genes, ρ = 0.385, 63%.</span><span class="tr">Set 4'ün metaanalizle uyumu (z istatistikleri): astrosit 6319 gen, Spearman ρ = 0,346, aynı yön %62; oligodendrosit 8278 gen, ρ = 0,385, %63.</span></li>
+<li><span class="en">EC (Leng; same donors as Set 2): SLC1A2 −0.75 (SE 0.37), p = 0.041; adjusted −0.78, p = 0.045. Same direction, threshold not passed. HSPB1 +0.40 (p = 0.70); CEND1 −0.20 (p = 0.72).</span><span class="tr">EC (Leng; Set 2 ile aynı donörler): SLC1A2 −0,75 (SH 0,37), p = 0,041; düzeltmeli −0,78, p = 0,045. Yön aynı, eşik geçilmedi. HSPB1 +0,40 (p = 0,70); CEND1 −0,20 (p = 0,72).</span></li>
+<li><span class="en">Genome-wide hits in Set 4 (astrocytes: COL21A1, PPDPF; oligodendrocytes: 4 genes) were not pre-specified and were not interpreted.</span><span class="tr">Set 4'teki genom ölçeği bulgular (astrosit: COL21A1, PPDPF; oligodendrosit: 4 gen) önceden belirlenmemişti ve yorumlanmadı.</span></li>
+</ul>
+<h3><span class="en">Set 4 samples after quality control</span><span class="tr">Kalite kontrol sonrası Set 4 örnekleri</span></h3>
+<div class="scroll"><table style="max-width:760px"><thead><tr><th><span class="en">Donor</span><span class="tr">Donör</span></th><th>GEO</th><th><span class="en">Group</span><span class="tr">Grup</span></th><th class="n"><span class="en">Nuclei</span><span class="tr">Çekirdek</span></th><th class="n"><span class="en">Astrocytes</span><span class="tr">Astrosit</span></th><th class="n"><span class="en">Oligodendrocytes</span><span class="tr">Oligodendrosit</span></th></tr></thead><tbody><tr><td>AD1</td><td>GSM4775561</td><td>AD</td><td class="n">6,011</td><td class="n">315</td><td class="n">2,227</td></tr><tr><td>AD2</td><td>GSM4775562</td><td>AD</td><td class="n">15,236</td><td class="n">1,942</td><td class="n">5,376</td></tr><tr><td>AD4</td><td>GSM4775563</td><td>AD</td><td class="n">5,518</td><td class="n">773</td><td class="n">1,069</td></tr><tr><td>AD5</td><td>GSM4775564</td><td>AD</td><td class="n">12,309</td><td class="n">363</td><td class="n">4,317</td></tr><tr><td>AD8</td><td>GSM4775566</td><td>AD</td><td class="n">1,526</td><td class="n">189</td><td class="n">766</td></tr><tr><td>AD9</td><td>GSM4775567</td><td>AD</td><td class="n">8,065</td><td class="n">979</td><td class="n">2,789</td></tr><tr><td>AD10</td><td>GSM4775568</td><td>AD</td><td class="n">14,383</td><td class="n">1,283</td><td class="n">2,812</td></tr><tr><td>AD13</td><td>GSM4775569</td><td>AD</td><td class="n">981</td><td class="n">63</td><td class="n">290</td></tr><tr><td>AD19</td><td>GSM4775570</td><td>AD</td><td class="n">2,739</td><td class="n">510</td><td class="n">405</td></tr><tr><td>AD20</td><td>GSM4775571</td><td>AD</td><td class="n">8,869</td><td class="n">1,697</td><td class="n">2,225</td></tr><tr><td>AD21</td><td>GSM4775572</td><td>AD</td><td class="n">4,575</td><td class="n">954</td><td class="n">281</td></tr><tr><td>NC3</td><td>GSM4775573</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">5,870</td><td class="n">913</td><td class="n">688</td></tr><tr><td>NC7</td><td>GSM4775574</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">6,045</td><td class="n">427</td><td class="n">1,466</td></tr><tr><td>NC11</td><td>GSM4775575</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">716</td><td class="n">108</td><td class="n">284</td></tr><tr><td>NC12</td><td>GSM4775576</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">15,621</td><td class="n">745</td><td class="n">5,002</td></tr><tr><td>NC14</td><td>GSM4775577</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">10,635</td><td class="n">1,992</td><td class="n">1,628</td></tr><tr><td>NC15</td><td>GSM4775578</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">7,996</td><td class="n">254</td><td class="n">359</td></tr><tr><td>NC16</td><td>GSM4775579</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">2,065</td><td class="n">747</td><td class="n">562</td></tr><tr><td>NC17</td><td>GSM4775580</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">14,260</td><td class="n">1,900</td><td class="n">3,767</td></tr><tr><td>NC18</td><td>GSM4775581</td><td><span class=en>Control</span><span class=tr>Kontrol</span></td><td class="n">11,508</td><td class="n">1,213</td><td class="n">4,239</td></tr></tbody></table></div>
+<p class="cap"><span class="en">20 donors (11 AD, 9 control), 154,928 nuclei in total. AD6 was excluded. All donors have ≥ 30 astrocyte and oligodendrocyte nuclei (minimum 63 and 281).</span><span class="tr">20 donör (11 AD, 9 kontrol), toplam 154,928 çekirdek. AD6 çıkarıldı. Tüm donörlerde ≥ 30 astrosit ve oligodendrosit çekirdeği var (en az 63 ve 281).</span></p>
+</section>
+
+<section data-p="methods">
+<h1><span class="en">Methods</span><span class="tr">Yöntem</span></h1>
+<h3><span class="en">Donor-level differential expression</span><span class="tr">Donör düzeyinde diferansiyel ifade</span></h3>
+<ul>
+<li><span class="en">Raw counts were summed per donor (Set 3: per library) and cell type (pseudobulk) and compared with DESeq2 (Love et al., 2014). Genes with baseMean &lt; 10 were removed; Benjamini-Hochberg correction; significance padj &lt; 0.05.</span><span class="tr">Ham sayımlar donör (Set 3: kütüphane) ve hücre tipi başına toplandı (pseudobulk) ve DESeq2 ile karşılaştırıldı (Love ve ark., 2014). baseMean &lt; 10 olan genler çıkarıldı; Benjamini-Hochberg düzeltmesi; anlamlılık padj &lt; 0,05.</span></li>
+<li><span class="en">Neuronal score: mean expression of SNAP25, RBFOX3, SYT1, NEFL, MAP2, SNCB, VSNL1 and GNG3 (AddModuleScore), averaged per donor, standardised and added as a covariate.</span><span class="tr">Nöronal skor: SNAP25, RBFOX3, SYT1, NEFL, MAP2, SNCB, VSNL1 ve GNG3 genlerinin ortalama ifadesi (AddModuleScore); donör başına ortalaması alındı, standartlaştırıldı ve kovaryant olarak eklendi.</span></li>
+</ul>
+<h3><span class="en">Datasets</span><span class="tr">Veri setleri</span></h3>
+<ul>
+<li><span class="en"><b>Set 1</b> (GSE243292): .h5ad imported into R and processed with Seurat v5. QC: nFeature_RNA &gt; 200, nCount_RNA &gt; 500, mitochondrial share ≤ 5%. Author cell-type labels. Each cell type separately: log-normalisation, 2000 variable genes, 30 PCs (first 15 used), Louvain clustering (resolution 0.5), UMAP. Cluster markers by Wilcoxon (positive only, min.pct 0.25, logFC 0.25); artefact clusters removed. Model ~ apoe + atscore.</span><span class="tr"><b>Set 1</b> (GSE243292): .h5ad biçiminden R'a aktarıldı ve Seurat v5 ile işlendi. Kalite kontrol: nFeature_RNA &gt; 200, nCount_RNA &gt; 500, mitokondriyal pay ≤ %5. Hücre tipleri yazarlardan alındı. Her hücre tipi ayrı: log-normalizasyon, 2000 değişken gen, 30 bileşen (ilk 15'i kullanıldı), Louvain kümeleme (çözünürlük 0,5), UMAP. Küme belirteçleri Wilcoxon ile (yalnız pozitif, min.pct 0,25, logFC 0,25); artefakt kümeler çıkarıldı. Model ~ apoe + atscore.</span></li>
+<li><span class="en"><b>Microglia (Set 1)</b>: DAM score from APOE, TREM2, TYROBP, SPP1, CD9, LPL, CST7, ITGAX, APOC1, CD63, CD163, C1QA, C1QB and C1QC. Cluster proportions per donor, Wilcoxon rank-sum test (exact = FALSE), leave-one-donor-out, Spearman correlation.</span><span class="tr"><b>Mikroglia (Set 1)</b>: DAM skoru APOE, TREM2, TYROBP, SPP1, CD9, LPL, CST7, ITGAX, APOC1, CD63, CD163, C1QA, C1QB ve C1QC genleriyle. Küme oranları donör başına, Wilcoxon sıra toplamı testi (exact = FALSE), bir donör çıkarma, Spearman korelasyonu.</span></li>
+<li><span class="en"><b>Set 2</b> (GSE147528, superior frontal gyrus): raw .h5 matrices; nuclei with ≥ 500 UMI, ≥ 200 genes and mitochondrial share &lt; 5%. 20 PCs, Louvain (resolution 0.3). Cell types assigned by marker scores (astrocyte: AQP4, GFAP, ALDH1L1, GJA1; oligodendrocyte: MBP, PLP1, MOBP, MOG; microglia: CSF1R, P2RY12, CX3CR1, DOCK8); unclear clusters excluded. Donors with ≥ 30 nuclei. Models: stage, and stage + neuronal score. Ambient RNA: empty droplets of 11–100 UMI (sensitivity 101–200 UMI).</span><span class="tr"><b>Set 2</b> (GSE147528, superior frontal girus): ham .h5 matrisleri; ≥ 500 UMI, ≥ 200 gen ve mitokondriyal payı &lt; %5 olan çekirdekler. 20 bileşen, Louvain (çözünürlük 0,3). Hücre tipleri belirteç skorlarıyla atandı (astrosit: AQP4, GFAP, ALDH1L1, GJA1; oligodendrosit: MBP, PLP1, MOBP, MOG; mikroglia: CSF1R, P2RY12, CX3CR1, DOCK8); belirsiz kümeler çıkarıldı. ≥ 30 çekirdekli donörler. Modeller: evre ve evre + nöronal skor. Ortam RNA'sı: 11–100 UMI boş damlalar (duyarlılık 101–200 UMI).</span></li>
+<li><span class="en"><b>Set 3</b> (GSE138852): six libraries, each pooling two donors with the same diagnosis; library used as the unit. Author cell-type labels; model with diagnosis only. DAM score with 12 genes (TREM2 and CST7 absent).</span><span class="tr"><b>Set 3</b> (GSE138852): her biri aynı tanıdan iki donörün birleştirildiği altı kütüphane; analiz birimi kütüphane. Hücre tipleri yazarlardan; yalnızca tanıyı içeren model. DAM skoru 12 genle (TREM2 ve CST7 yok).</span></li>
+<li><span class="en"><b>Set 4</b> (GSE157827): analysis plan written before processing; samples processed one at a time with the Set 1 steps; cell types by Set 2 markers plus extra marker sets; SLC1A2, HSPB1 and CEND1 were not used as markers. Pseudobulk with ≥ 30 nuclei per donor; models: diagnosis, and diagnosis + neuronal score.</span><span class="tr"><b>Set 4</b> (GSE157827): analiz planı veri işlenmeden önce yazıldı; örnekler tek tek, Set 1 adımlarıyla işlendi; hücre tipleri Set 2 belirteçleri ve ek belirteç gruplarıyla atandı; SLC1A2, HSPB1 ve CEND1 belirteç olarak kullanılmadı. Donör başına ≥ 30 çekirdekle pseudobulk; modeller: tanı ve tanı + nöronal skor.</span></li>
+</ul>
+<h3><span class="en">Cross-cohort analysis</span><span class="tr">Kohortlar arası analiz</span></h3>
+<ul>
+<li><span class="en">Random-effects meta-analysis of Sets 1–3 with metafor (Viechtbauer, 2010): REML; Wald and Knapp-Hartung tests; Benjamini-Hochberg; heterogeneity I². Neuronal-adjusted models (Sets 1–2 only): fixed effect. Considered exploratory.</span><span class="tr">Set 1–3'ün metafor ile rastgele etkiler metaanalizi (Viechtbauer, 2010): REML; Wald ve Knapp-Hartung testleri; Benjamini-Hochberg; heterojenlik I². Nöronal düzeltmeli modeller (yalnız Set 1–2): sabit etki. Keşifsel olarak değerlendirildi.</span></li>
+<li><span class="en">GO biological process enrichment (clusterProfiler; gene sets of 15–300 genes) on genes ranked by Wald statistic; KEGG on meta-analysis z statistics.</span><span class="tr">Wald istatistiğine göre sıralanan genlerle GO biyolojik süreç zenginleşme analizi (clusterProfiler; 15–300 genlik kümeler); metaanaliz z istatistikleriyle KEGG.</span></li>
+</ul>
+<h3><span class="en">Software</span><span class="tr">Yazılım</span></h3>
+<p>R 4.6.1, Seurat 5.5.1, DESeq2 1.52.0, metafor 5.2-1, clusterProfiler 4.20.0, ggplot2 4.0.3. <span class="en">Fixed random seeds; session information saved.</span><span class="tr">Sabit tohum değeri kullanıldı; oturum bilgisi kaydedildi.</span></p>
+<h3><span class="en">Limitations</span><span class="tr">Sınırlılıklar</span></h3>
+<ul>
+<li><span class="en">Few donors: about 2–5-fold changes are detectable in a single dataset; smaller changes may have been missed.</span><span class="tr">Donör sayısı az: tek veri setinde yaklaşık 2–5 katlık değişimler saptanabilir; daha küçük değişimler gözden kaçmış olabilir.</span></li>
+<li><span class="en">Different brain regions and comparisons; the meta-analysis is exploratory. In Set 2, age and sequencing batch were not modelled; in Set 4, age, sex and post-mortem interval were unavailable.</span><span class="tr">Farklı beyin bölgeleri ve karşılaştırmalar; metaanaliz keşifseldir. Set 2'de yaş ve sekanslama partisi modele eklenmedi; Set 4'te yaş, cinsiyet ve ölüm sonrası süre bilinmiyor.</span></li>
+<li><span class="en">Neuronal score and empty-droplet analyses rely on fixed gene sets; SoupX and CellBender could not be run because of memory limits.</span><span class="tr">Nöronal skor ve boş damla analizleri belirli gen gruplarına dayanır; SoupX ve CellBender bellek kısıtları nedeniyle uygulanamadı.</span></li>
+<li><span class="en">SLC1A2 was selected after the meta-analysis; only three pre-specified genes were tested in Set 4.</span><span class="tr">SLC1A2 metaanalizden sonra seçildi; Set 4'te yalnızca önceden seçilen üç gen sınandı.</span></li>
+</ul>
+</section>
+
+<section data-p="download">
+<h1><span class="en">Data Download</span><span class="tr">Veri indirme</span></h1>
+<h3><span class="en">Meta-analysis results</span><span class="tr">Metaanaliz sonuçları</span></h3>
+<ul>
+<li><a href="data/meta_astrocyte_sets1-3.csv">meta_astrocyte_sets1-3.csv</a> <span class="cap">(6324 <span class="en">genes</span><span class="tr">gen</span>)</span></li>
+<li><a href="data/meta_oligodendrocyte_sets1-3.csv">meta_oligodendrocyte_sets1-3.csv</a> <span class="cap">(8286 <span class="en">genes</span><span class="tr">gen</span>)</span></li>
+<li><a href="data/meta_astrocyte_neuronal_adjusted_sets1-2.csv">meta_astrocyte_neuronal_adjusted_sets1-2.csv</a> <span class="cap">(8764 <span class="en">genes</span><span class="tr">gen</span>)</span></li>
+<li><a href="data/meta_oligodendrocyte_neuronal_adjusted_sets1-2.csv">meta_oligodendrocyte_neuronal_adjusted_sets1-2.csv</a> <span class="cap">(10,349 <span class="en">genes</span><span class="tr">gen</span>)</span></li>
+</ul>
+<p class="cap"><span class="en">Columns: gene, est (combined log2FC), se, p, I2, p_knha, lfc_ds1–ds3, padj (BH), padj_knha.</span><span class="tr">Sütunlar: gene, est (birleşik log2FC), se, p, I2, p_knha, lfc_ds1–ds3, padj (BH), padj_knha.</span></p>
+<h3><span class="en">Validation cohort (Set 4) and EC, genome-wide DESeq2 results</span><span class="tr">Doğrulama kohortu (Set 4) ve EC, genom ölçeğinde DESeq2 sonuçları</span></h3>
+<ul>
+<li><a href="data/set4_astrocyte_unadjusted.csv">set4_astrocyte_unadjusted.csv</a>, <a href="data/set4_astrocyte_neuronal_adjusted.csv">set4_astrocyte_neuronal_adjusted.csv</a></li>
+<li><a href="data/set4_oligodendrocyte_unadjusted.csv">set4_oligodendrocyte_unadjusted.csv</a>, <a href="data/set4_oligodendrocyte_neuronal_adjusted.csv">set4_oligodendrocyte_neuronal_adjusted.csv</a></li>
+<li><a href="data/ec_astrocyte_unadjusted.csv">ec_astrocyte_unadjusted.csv</a>, <a href="data/ec_astrocyte_neuronal_adjusted.csv">ec_astrocyte_neuronal_adjusted.csv</a></li>
+<li><a href="data/ec_oligodendrocyte_unadjusted.csv">ec_oligodendrocyte_unadjusted.csv</a>, <a href="data/ec_oligodendrocyte_neuronal_adjusted.csv">ec_oligodendrocyte_neuronal_adjusted.csv</a></li>
+</ul>
+<p class="cap"><span class="en">Columns: gene, baseMean, log2FoldChange, lfcSE, pvalue, padj.</span><span class="tr">Sütunlar: gene, baseMean, log2FoldChange, lfcSE, pvalue, padj.</span></p>
+
+<h3><span class="en">Raw data</span><span class="tr">Ham veri</span></h3>
+<p><span class="en">All raw data are public in GEO:</span><span class="tr">Tüm ham veriler GEO'da açıktır:</span> <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE243292" target="_blank" rel="noopener">GSE243292</a>, <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE147528" target="_blank" rel="noopener">GSE147528</a>, <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE138852" target="_blank" rel="noopener">GSE138852</a>, <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157827" target="_blank" rel="noopener">GSE157827</a>. <span class="en">Please cite the original publications when using them.</span><span class="tr">Kullanırken lütfen orijinal yayınlara atıf yapın.</span></p>
+<h3><span class="en">Code</span><span class="tr">Kod</span></h3>
+<p><span class="en">The analysis code will be published. The scripts were prepared with the help of an AI assistant (Claude, Anthropic); the author is responsible for the analysis and its interpretation.</span><span class="tr">Analiz kodu yayımlanacaktır. Betikler bir yapay zekâ asistanının (Claude, Anthropic) yardımıyla hazırlandı; analizin ve yorumunun sorumluluğu yazara aittir.</span></p>
+</section>
+</main>
+<footer>Zeinep Rakhym · <span class="en">Bachelor's thesis, Department of Molecular Biology and Genetics, Faculty of Arts and Sciences, Near East University, 2026 · Supervisor: Asst. Prof. Dr. Selin Deliceırmak</span><span class="tr">Bitirme Projesi, Moleküler Biyoloji ve Genetik Bölümü, Fen Edebiyat Fakültesi, Yakın Doğu Üniversitesi, 2026 · Danışman: Yrd. Doç. Dr. Selin Deliceırmak</span></footer>
+
+<script>
+{
+const T2=[["Ast","SLC1A2",-0.76,-0.72,-1.41,-0.92,0.013,-1.07,0.039],["Ast","GFAP",0.15,-0.1,2.07,0.74,1,0.43,1],["Ast","HSPB1",1.52,0.64,2.16,1.76,0.0027,0.86,1],["Oli","CEND1",-0.92,-1.05,-0.56,-0.9,0.031,-0.45,0.59],["Oli","SNAP25",-1.54,-0.63,-0.15,-0.86,0.76,-0.02,1]];
+const PW=[["Set 1","Ast",9525,0.37,1.05,1.77,2.1,3.4],["Set 2","Ast",12049,0.45,1.25,2.11,2.4,4.3],["Set 3","Ast",6865,0.52,1.46,2.47,2.8,5.5],["Set 1","Oli",11798,0.29,0.8,1.36,1.7,2.6],["Set 2","Oli",12749,0.4,1.12,1.9,2.2,3.7],["Set 3","Oli",9092,0.48,1.35,2.28,2.5,4.9]];
+const HP=[["Set 1",-0.76],["Set 2",-0.72],["Set 3",-1.41],["Sets 1–3 combined|Set 1–3 birleşik",-0.917,0.205],["Set 4 (validation)|Set 4 (doğrulama)",-0.60,0.19],["EC (Leng)",-0.75,0.37]];
+let lang="en";
+const L=s=>{const p=s.split("|");return lang=="tr"&&p[1]?p[1]:p[0]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dec=s=>lang=="tr"?s.replace(".",","):s;
+const fmt=(v,d=2)=>v==null?"—":(v<0?"−":"")+dec(Math.abs(v).toFixed(d));
+const fp=v=>v==null?"—":dec(v<0.001?v.toExponential(1):v<0.01?v.toFixed(4):v.toFixed(3));
+const CT=c=>lang=="en"?(c=="Ast"?"Astrocyte":"Oligodendrocyte"):(c=="Ast"?"Astrosit":"Oligodendrosit");
+
+/* ggplot-like dot plot */
+function dotplot(svg,rows){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const lw=Math.min(170,W*.38),x0=lw+10,x1=W-14,t=8,b=40;
+  const vals=rows.flatMap(r=>r[2]!=null?[r[1]-1.96*r[2],r[1]+1.96*r[2]]:[r[1]]).concat([0]);
+  const lo=Math.floor(Math.min(...vals)*2)/2-.25,hi=Math.ceil(Math.max(...vals)*2)/2+.25;
+  const x=v=>x0+(v-lo)/(hi-lo)*(x1-x0),rh=(H-t-b)/rows.length;
+  let g=`<rect x="${x0}" y="${t}" width="${x1-x0}" height="${H-t-b}" fill="#fff" stroke="#333"/>`;
+  const st=(hi-lo)>3?1:0.5;
+  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){g+=`<line x1="${x(v)}" x2="${x(v)}" y1="${t}" y2="${H-b}" stroke="${Math.abs(v)<1e-9?"#000":"#ebebeb"}" ${Math.abs(v)<1e-9?'stroke-dasharray="4 3"':''}/><text x="${x(v)}" y="${H-b+16}" text-anchor="middle" font-size="12" fill="#4d4d4d">${fmt(v,1)}</text>`}
+  g+=`<text x="${(x0+x1)/2}" y="${H-6}" text-anchor="middle" font-size="13" fill="#333">log2 fold change</text>`;
+  rows.forEach((r,i)=>{const y=t+rh*(i+.5);g+=`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#ebebeb"/><text x="${lw}" y="${y+4}" text-anchor="end" font-size="12" fill="#4d4d4d">${esc(L(r[0]))}</text>`;
+    if(r[2]!=null)g+=`<line x1="${x(r[1]-1.96*r[2])}" x2="${x(r[1]+1.96*r[2])}" y1="${y}" y2="${y}" stroke="#2c6fbb" stroke-width="2"/>`;
+    g+=`<circle cx="${x(r[1])}" cy="${y}" r="5" fill="${r[3]?"#e41a1c":"#2c6fbb"}"/>`});
+  svg.innerHTML=g;
+}
+const hs=document.querySelector("#hp svg");
+const drawHome=()=>dotplot(hs,HP);
+const roH=new ResizeObserver(drawHome);roH.observe(hs);
+
+function renderStatic(){
+  document.getElementById("t2").innerHTML=T2.map(r=>`<tr><td>${CT(r[0])}</td><td><b>${r[1]}</b></td>${[r[2],r[3],r[4],r[5]].map(v=>`<td class="n">${fmt(v)}</td>`).join("")}<td class="n">${fp(r[6])}</td><td class="n">${fmt(r[7])}</td><td class="n">${fp(r[8])}</td></tr>`).join("");
+  document.getElementById("pw").innerHTML=PW.map(r=>`<tr><td>${r[0]}, ${CT(r[1]).toLowerCase()}</td><td class="n">${r[2]}</td><td class="n">${fmt(r[3])}</td><td class="n">${fmt(r[4])}</td><td class="n">${fmt(r[5])}</td><td class="n">${fmt(r[6],1)}</td><td class="n">${fmt(r[7],1)}</td></tr>`).join("");
+}
+
+/* explorer: rows [gene,est,se,p,padj,I2,l1,l2,l3,padj_knha,adjEst,adjPadj] */
+let VP=[];const D={},S={ct:"Ast",fdr:1,dir:"all",adj:false,page:0,sel:"SLC1A2"};
+const ep=document.getElementById("ep"),cv=ep.querySelector("canvas"),esvg=ep.querySelector("svg"),tb=document.querySelector("#gt tbody");
+const est=r=>S.adj?r[10]:r[1],pad=r=>S.adj?r[11]:r[4];
+function genes(){return document.getElementById("gl").value.split(/[;\n,\s]+/).map(s=>s.trim().toUpperCase()).filter(Boolean).slice(0,30)}
+function filt(){const d=D[S.ct]||[],gl=genes(),set=new Set(gl);
+  return d.map((r,i)=>[i+1,r]).filter(([i,r])=>(!gl.length||set.has(r[0].toUpperCase()))&&est(r)!=null&&(pad(r)??1)<=S.fdr&&(S.dir=="all"||(S.dir=="up"?est(r)>0:est(r)<0)))}
+function volcano(){
+  const W=ep.clientWidth,H=ep.clientHeight,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const d=(D[S.ct]||[]).filter(r=>est(r)!=null);if(!d.length){esvg.innerHTML="";return}
+  const pv=r=>S.adj?r[11]:r[3];
+  const ml=50,mr=12,mt=10,mb=44,xs=d.map(est),ys=d.map(r=>-Math.log10(Math.max(pv(r),1e-300)));
+  const xm=Math.ceil(Math.max(...xs.map(Math.abs))),ym=Math.ceil(Math.max(...ys));
+  const X=v=>ml+(v+xm)/(2*xm)*(W-ml-mr),Y=v=>H-mb-v/ym*(H-mt-mb);
+  const hl=new Set(filt().map(([i,r])=>r[0]));const all=genes().length==0&&S.fdr==1&&S.dir=="all";VP=d.map((r,i)=>[X(xs[i]),Y(ys[i]),r[0]]);
+  d.forEach((r,i)=>{const s=pad(r)<0.05;c.fillStyle=s?(est(r)>0?"rgba(228,26,28,.75)":"rgba(44,111,187,.8)"):"rgba(150,150,150,.45)";c.beginPath();c.arc(X(xs[i]),Y(ys[i]),s?2.6:1.8,0,7);c.fill()});
+  let g=`<rect x="${ml}" y="${mt}" width="${W-ml-mr}" height="${H-mt-mb}" fill="none" stroke="#333"/>`;
+  const sx=xm>4?2:1;for(let v=-xm;v<=xm;v+=sx)g+=`<text x="${X(v)}" y="${H-mb+16}" text-anchor="middle" font-size="12" fill="#4d4d4d">${fmt(v,0)}</text>`;
+  const sy=ym>10?Math.ceil(ym/5):1;for(let v=0;v<=ym;v+=sy)g+=`<text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#4d4d4d">${v}</text>`;
+  g+=`<text x="${(W+ml)/2}" y="${H-8}" text-anchor="middle" font-size="13" fill="#333">log2 fold change</text><text transform="translate(14 ${(H-mb+mt)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#333">−log10 ${S.adj?"padj":"p"}</text>`;
+  const lab=all?[S.sel]:[...hl].slice(0,30).concat([S.sel]);
+  d.forEach((r,i)=>{if(lab.includes(r[0])){const px=X(xs[i]),py=Y(ys[i]);g+=`<circle cx="${px}" cy="${py}" r="${r[0]==S.sel?6:4.5}" fill="none" stroke="${r[0]==S.sel?"#e6550d":"#000"}" stroke-width="${r[0]==S.sel?2.5:1.5}"/><text x="${px+7}" y="${py-6}" font-size="12" fill="#000" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(r[0])}</text>`}});
+  esvg.innerHTML=g;
+}
+const gsvg=document.querySelector("#gp svg");
+function geneplot(){
+  const r=(D[S.ct]||[]).find(r=>r[0]==S.sel);document.getElementById("gtitle").textContent=S.sel;if(!r){gsvg.innerHTML="";return}
+  const rows=[["Set 1",r[6]],["Set 2",r[7]],["Set 3",r[8]],["Combined (Sets 1–3)|Birleşik (Set 1–3)",r[1],r[2],1]];
+  if(r[10]!=null)rows.push(["Neuronal-adjusted (Sets 1+2)|Nöronal düzeltmeli (Set 1+2)",r[10]]);
+  if(r[12]!=null)rows.push(["EC (same donors as Set 2)|EC (Set 2 ile aynı donörler)",r[12],r[13]]);
+  if(r[15]!=null)rows.push(["Set 4 (validation)|Set 4 (doğrulama)",r[15],r[16]]);
+  dotplot(gsvg,rows.filter(x=>x[1]!=null));
+}
+function cap(){const r=(D[S.ct]||[]).find(r=>r[0]==S.sel);const e=document.getElementById("ecap");
+  {e.textContent=lang=="en"?`${CT(S.ct)}s, Sets 1–3 meta-analysis${S.adj?" (neuronal-adjusted, Sets 1+2)":""}. Coloured: padj < 0.05 (red up, blue down). Circled: selected genes. Click a point to select it.`:`${CT(S.ct)}, Set 1–3 metaanalizi${S.adj?" (nöronal düzeltmeli, Set 1+2)":""}. Renkli: padj < 0,05 (kırmızı artış, mavi azalma). Daire: seçili genler. Seçmek için bir noktaya tıklayın.`}
+  document.getElementById("gcap").textContent=r?(lang=="en"?`${r[0]} (${CT(S.ct).toLowerCase()}): combined log2FC ${fmt(r[1])} (SE ${fmt(r[2])}), padj ${fp(r[4])}, Knapp-Hartung padj ${fp(r[9])}, I² ${r[5]??"—"}%. Red point = combined estimate with 95% CI.${r[15]!=null?` Set 4 (validation): ${fmt(r[15])} (SE ${fmt(r[16])}), p ${fp(r[17])}.`:""}${r[12]!=null?` EC (Leng, not independent): ${fmt(r[12])}, p ${fp(r[14])}.`:""}`:`${r[0]} (${CT(S.ct).toLowerCase()}): birleşik log2FC ${fmt(r[1])} (SH ${fmt(r[2])}), padj ${fp(r[4])}, Knapp-Hartung padj ${fp(r[9])}, I² %${r[5]??"—"}. Kırmızı nokta = %95 GA ile birleşik tahmin.${r[15]!=null?` Set 4 (doğrulama): ${fmt(r[15])} (SH ${fmt(r[16])}), p ${fp(r[17])}.`:""}${r[12]!=null?` EC (Leng, bağımsız değil): ${fmt(r[12])}, p ${fp(r[14])}.`:""}`):(lang=="en"?"Gene not found in this cell type.":"Gen bu hücre tipinde bulunamadı.")}
+function drawEx(){if(!document.querySelector('[data-p=explorer]').classList.contains("show"))return;volcano();geneplot();cap()}
+const roE=new ResizeObserver(drawEx);roE.observe(ep);const roG=new ResizeObserver(geneplot);roG.observe(document.getElementById("gp"));
+ep.addEventListener("click",e=>{const b=ep.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let best=null,bd=100;for(const q of VP){const d=(q[0]-mx)**2+(q[1]-my)**2;if(d<bd){bd=d;best=q[2]}}if(best){S.sel=best;table();drawEx()}});
+const PS=25;
+function table(){
+  if(!D[S.ct]){tb.innerHTML=`<tr><td colspan="11">Loading…</td></tr>`;return}
+  const R=filt(),n=Math.max(1,Math.ceil(R.length/PS));S.page=Math.min(S.page,n-1);
+  tb.innerHTML=R.slice(S.page*PS,S.page*PS+PS).map(([i,r])=>`<tr data-g="${esc(r[0])}" class="${r[0]==S.sel?"sel":""}"><td class="n">${i}</td><td><b>${esc(r[0])}</b></td><td class="n">${fmt(est(r))}</td><td class="n">${S.adj?"—":fmt(r[2])}</td><td class="n">${fp(r[3])}</td><td class="n">${fp(pad(r))}</td><td class="n">${fp(r[9])}</td><td class="n">${r[5]??"—"}</td><td class="n">${fmt(r[6])}</td><td class="n">${fmt(r[7])}</td><td class="n">${fmt(r[8])}</td><td class="n">${fmt(r[15])}</td></tr>`).join("")||`<tr><td colspan="12">${lang=="en"?"No genes match the current filters.":"Seçili filtrelerle eşleşen gen yok."}</td></tr>`;
+  document.getElementById("pinfo").textContent=lang=="en"?`Showing ${R.length?S.page*PS+1:0}–${Math.min(R.length,S.page*PS+PS)} of ${R.length} genes`:`${R.length} genden ${R.length?S.page*PS+1:0}–${Math.min(R.length,S.page*PS+PS)} gösteriliyor`;
+  document.getElementById("prev").disabled=S.page==0;document.getElementById("next").disabled=S.page>=n-1;
+}
+function load(ct){return D[ct]?Promise.resolve():fetch("data/"+ct+".json").then(r=>r.json()).then(j=>{D[ct]=j}).catch(()=>{D[ct]=[]})}
+function refresh(){table();drawEx()}
+document.getElementById("ct").addEventListener("change",e=>{S.ct=e.target.value;S.page=0;const g=document.getElementById("gl");if(g.value.trim()=="SLC1A2"&&S.ct=="Oli"){g.value="CEND1";S.sel="CEND1"}else if(g.value.trim()=="CEND1"&&S.ct=="Ast"){g.value="SLC1A2";S.sel="SLC1A2"}table();load(S.ct).then(refresh)});
+document.getElementById("gl").addEventListener("input",()=>{S.page=0;const g=genes();if(g.length)S.sel=((D[S.ct]||[]).find(r=>r[0].toUpperCase()==g[0])||[S.sel])[0];refresh()});
+document.getElementById("fdr").addEventListener("change",e=>{S.fdr=+e.target.value;S.page=0;refresh()});
+document.querySelectorAll("input[name=dir]").forEach(x=>x.addEventListener("change",e=>{S.dir=e.target.value;S.page=0;refresh()}));
+document.getElementById("adj").addEventListener("change",e=>{S.adj=e.target.checked;S.page=0;refresh()});
+document.getElementById("prev").addEventListener("click",()=>{S.page--;table()});
+document.getElementById("next").addEventListener("click",()=>{S.page++;table()});
+tb.addEventListener("click",e=>{const tr=e.target.closest("tr[data-g]");if(!tr)return;S.sel=tr.dataset.g;table();drawEx()});
+
+/* agreement */
+const A={ct:"Ast",x:6,y:7};const NM=i=>({6:"Set 1",7:"Set 2",8:"Set 3",15:"Set 4",12:"EC"})[i];const apl=document.getElementById("apl"),acv=apl.querySelector("canvas"),asv=apl.querySelector("svg");
+function rank(v){const o=v.map((x,i)=>[x,i]).sort((a,b)=>a[0]-b[0]),r=new Array(v.length);let i=0;while(i<o.length){let j=i;while(j+1<o.length&&o[j+1][0]==o[i][0])j++;for(let k=i;k<=j;k++)r[o[k][1]]=(i+j)/2;i=j+1}return r}
+function spear(a,b){const ra=rank(a),rb=rank(b),n=a.length,ma=ra.reduce((s,x)=>s+x,0)/n,mb=rb.reduce((s,x)=>s+x,0)/n;let sab=0,saa=0,sbb=0;for(let i=0;i<n;i++){const u=ra[i]-ma,v=rb[i]-mb;sab+=u*v;saa+=u*u;sbb+=v*v}return sab/Math.sqrt(saa*sbb)}
+function pairStats(d,a,b){const P=d.filter(r=>r[a]!=null&&r[b]!=null);return[spear(P.map(r=>r[a]),P.map(r=>r[b])),P.filter(r=>(r[a]>0)==(r[b]>0)).length/P.length,P.length]}
+function drawAg(){if(!document.querySelector('[data-p=agreement]').classList.contains("show"))return;const d=D[A.ct]||[];if(!d.length)return;
+  document.getElementById("atab").innerHTML=[[6,7],[6,8],[7,8]].map(([a,b])=>{const s=pairStats(d,a,b);return`<tr><td>Set ${a-5} – Set ${b-5}</td><td class="n">${fmt(s[0])}</td><td class="n">${lang=="tr"?"%"+Math.round(s[1]*100):Math.round(s[1]*100)+"%"}</td></tr>`}).join("");
+  const W=apl.clientWidth,H=apl.clientHeight,dpr=window.devicePixelRatio||1;acv.width=W*dpr;acv.height=H*dpr;const c=acv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const P=d.filter(r=>r[A.x]!=null&&r[A.y]!=null),lim=4,ml=48,mr=12,mt=10,mb=44,sz=Math.min(W-ml-mr,H-mt-mb),x0=ml+(W-ml-mr-sz)/2;
+  const X=v=>x0+(Math.max(-lim,Math.min(lim,v))+lim)/(2*lim)*sz,Y=v=>mt+sz-(Math.max(-lim,Math.min(lim,v))+lim)/(2*lim)*sz;
+  c.fillStyle="rgba(120,120,120,.35)";for(const r of P){c.beginPath();c.arc(X(r[A.x]),Y(r[A.y]),1.6,0,7);c.fill()}
+  let g=`<rect x="${x0}" y="${mt}" width="${sz}" height="${sz}" fill="none" stroke="#333"/><line x1="${X(-lim)}" y1="${Y(-lim)}" x2="${X(lim)}" y2="${Y(lim)}" stroke="#999" stroke-dasharray="4 3"/><line x1="${X(0)}" x2="${X(0)}" y1="${mt}" y2="${mt+sz}" stroke="#ccc"/><line x1="${x0}" x2="${x0+sz}" y1="${Y(0)}" y2="${Y(0)}" stroke="#ccc"/>`;
+  for(let v=-lim;v<=lim;v+=2)g+=`<text x="${X(v)}" y="${mt+sz+16}" text-anchor="middle" font-size="12" fill="#4d4d4d">${fmt(v,0)}</text><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#4d4d4d">${fmt(v,0)}</text>`;
+  g+=`<text x="${x0+sz/2}" y="${H-8}" text-anchor="middle" font-size="13" fill="#333">${NM(A.x)} log2FC</text><text transform="translate(${x0-32} ${mt+sz/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#333">${NM(A.y)} log2FC</text>`;
+  const hg=new Set(document.getElementById("ag").value.split(/[;\n,\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).slice(0,30));
+  for(const r of P)if(hg.has(r[0].toUpperCase())){const px=X(r[A.x]),py=Y(r[A.y]);g+=`<circle cx="${px}" cy="${py}" r="4.5" fill="#e6550d" stroke="#fff"/><text x="${px+7}" y="${py-6}" font-size="12" fill="#000" style="paint-order:stroke;stroke:#fff;stroke-width:3px">${esc(r[0])}</text>`}
+  asv.innerHTML=g;const s=pairStats(d,A.x,A.y);
+  document.getElementById("acap").textContent=lang=="en"?`${CT(A.ct)}s, ${s[2]} genes. ${NM(A.x)} vs ${NM(A.y)}: Spearman ρ = ${fmt(s[0])}; same direction ${Math.round(s[1]*100)}%. Dashed line: identical change in both sets. Values beyond ±4 are drawn at the edge.`:`${CT(A.ct)}, ${s[2]} gen. ${NM(A.x)} – ${NM(A.y)}: Spearman ρ = ${fmt(s[0])}; aynı yön %${Math.round(s[1]*100)}. Kesikli çizgi: iki sette aynı değişim. ±4 dışındaki değerler kenarda gösterilmiştir.`}
+const roA=new ResizeObserver(drawAg);roA.observe(apl);
+document.getElementById("act").addEventListener("change",e=>{A.ct=e.target.value;load(A.ct).then(drawAg)});
+document.getElementById("ax").addEventListener("change",e=>{A.x=+e.target.value;drawAg()});
+document.getElementById("ay").addEventListener("change",e=>{A.y=+e.target.value;drawAg()});
+document.getElementById("ag").addEventListener("input",drawAg);
+
+/* navigation */
+const PAGES=["home","datasets","pseudoreplication","neuronal","microglia","power","explorer","candidates","validation","agreement","methods","download"];
+const GROUP={pseudoreplication:"analysis",neuronal:"analysis",microglia:"analysis",power:"analysis",explorer:"meta",candidates:"meta",validation:"meta",agreement:"meta"};
+function route(){const h=location.hash.slice(1);const p=PAGES.includes(h)?h:"home";
+  document.querySelectorAll("section[data-p]").forEach(s=>s.classList.toggle("show",s.dataset.p==p));
+  document.querySelectorAll(".navbar>a[data-n]").forEach(a=>a.classList.toggle("on",a.dataset.n==p));
+  document.querySelectorAll(".dd").forEach(d=>{d.classList.toggle("on",GROUP[p]==d.dataset.g);d.classList.remove("open")});
+  if(p=="explorer")load(S.ct).then(refresh);if(p=="agreement")load(A.ct).then(drawAg);if(p=="home")drawHome();window.scrollTo(0,0)}
+window.addEventListener("hashchange",route);
+document.querySelectorAll(".dd>button").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();const d=b.parentElement,o=d.classList.contains("open");document.querySelectorAll(".dd").forEach(x=>x.classList.remove("open"));if(!o)d.classList.add("open")}));
+document.addEventListener("click",()=>document.querySelectorAll(".dd").forEach(x=>x.classList.remove("open")));
+
+function setLang(l){lang=l;document.documentElement.lang=l;document.getElementById("lg").value=l;try{localStorage.setItem("lang",l)}catch(e){}renderStatic();table();drawHome();drawEx();drawAg()}
+document.getElementById("lg").addEventListener("change",e=>setLang(e.target.value));
+let saved="en";try{saved=localStorage.getItem("lang")||"en"}catch(e){}
+setLang(saved);route();
+}
+</script>
+</body>
+</html>
